@@ -41,6 +41,7 @@ class ShelfCard(QWidget):
     renameRequested = Signal(object, str)
     deleteRequested = Signal(object)
     favoriteToggled = Signal(object)
+    moveRequested = Signal(object)
 
     def __init__(self, entry, parent=None):
         super().__init__(parent)
@@ -166,18 +167,24 @@ class ShelfCard(QWidget):
         self._hover = False
         self.update()
 
-    def contextMenuEvent(self, event):
+    def _context_menu(self):
+        """右键菜单（独立出来便于冒烟检查菜单项）。"""
         from qfluentwidgets import Action, RoundMenu
 
         menu = RoundMenu(parent=self)
         open_action = Action('打开', menu)
         open_action.triggered.connect(lambda: self.openRequested.emit(self.entry))
+        move_action = Action('移入', menu)
+        move_action.triggered.connect(lambda: self.moveRequested.emit(self.entry))
         rename_action = Action('重命名', menu)
         rename_action.triggered.connect(self.start_rename)
         delete_action = Action('删除', menu)
         delete_action.triggered.connect(lambda: self.deleteRequested.emit(self.entry))
-        menu.addActions([open_action, rename_action, delete_action])
-        menu.exec(event.globalPos())
+        menu.addActions([open_action, move_action, rename_action, delete_action])
+        return menu
+
+    def contextMenuEvent(self, event):
+        self._context_menu().exec(event.globalPos())
 
     # ---- 内联重命名 ----
     def start_rename(self) -> None:

@@ -1,7 +1,7 @@
 """Phase 15 冒烟：资料库目录导航 / 空态 / 返回前进 / 移入 / 目录当文件类型（SPEC §11）。
 
 覆盖 FR-27/28/29/31：文件夹卡置顶与点击进入、空目录中央空态（两种文案）、面包屑跳转与
-窄窗省略号、Alt+← 与按钮返回/前进、选择模式移入（打桩文件夹选择框，含整个文件夹）、
+窄窗省略号、Alt+← 与按钮返回/前进、选择模式移入与卡片右键菜单移入（打桩文件夹选择框，含整个文件夹）、
 文件夹参与涂抹/全选、播放页队列不拽回资料库、文件夹改名/收藏/分类过滤/搜索按名字、
 文件夹删除。撤销/重做与拖拽移入均已移除（二轮、三轮拍板），不再覆盖。
 
@@ -218,6 +218,27 @@ def main() -> int:
         window.store.favorite_paths()
     assert shelf.countLabel.text() == '5 个文件夹 · 3 项', shelf.countLabel.text()
     print('move back OK')
+
+    # ---- 7b) 媒体卡右键菜单「移入」：菜单项存在且走同一移动路径（FR-31 增补）----
+    QTest.qWait(150)
+    menu_card = shelf.cards[TREE / 'z3.png']
+    menu = menu_card._context_menu()
+    menu_texts = [action.text() for action in menu.actions()]
+    assert '移入' in menu_texts, menu_texts
+    real_get_menu = QFileDialog.getExistingDirectory
+    QFileDialog.getExistingDirectory = staticmethod(
+        lambda *a, **k: str(TREE / 'c_sub'))
+    try:
+        next(a for a in menu.actions() if a.text() == '移入').trigger()
+    finally:
+        QFileDialog.getExistingDirectory = real_get_menu
+    QTest.qWait(300)
+    assert not (TREE / 'z3.png').exists() and (TREE / 'c_sub' / 'z3.png').exists(), \
+        '卡片右键移入失败'
+    assert window.move_to_folder([TREE / 'c_sub' / 'z3.png'], str(TREE))
+    QTest.qWait(300)
+    assert (TREE / 'z3.png').exists()
+    print('card context-menu move OK')
 
     # ---- 8) 文件夹参与涂抹 / 全选（2026-11-16 二轮：当成文件类型）----
     shelf.select_all()

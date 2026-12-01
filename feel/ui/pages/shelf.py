@@ -499,11 +499,14 @@ class ShelfPage(QWidget):
 
     # ---- 选择模式「移入」（FR-31）----
     def move_selected(self) -> None:
+        visible = self.visible_paths()
+        self._move_paths(p for p in self.selected if p in visible)
+
+    def _move_paths(self, paths) -> None:
+        """选择模式与卡片右键菜单共用的移入入口：选目标文件夹后发 moveRequested。"""
         from PySide6.QtWidgets import QFileDialog
 
-        visible = self.visible_paths()
-        paths = sorted((p for p in self.selected if p in visible),
-                       key=lambda p: p.name)
+        paths = sorted((Path(p) for p in paths), key=lambda p: p.name)
         if not paths:
             InfoBar.warning('移入', '请先选中文件', duration=2500, parent=self)
             return
@@ -658,6 +661,7 @@ class ShelfPage(QWidget):
             card.renameRequested.connect(self.renameRequested.emit)
             card.deleteRequested.connect(lambda e: self.deleteRequested.emit([e.path]))
             card.favoriteToggled.connect(self.favoriteToggled.emit)
+            card.moveRequested.connect(lambda e: self._move_paths([e.path]))
             card.set_favorite(entry.path in self.favorites)
             card.set_selected(entry.path in self.selected)
             image = self._thumb_images.get(entry.path)
