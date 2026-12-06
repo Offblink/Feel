@@ -150,6 +150,11 @@ class PlayerPage(QWidget):
 
         self._engine: MediaEngine | None = None
         self._build_ui()
+        # 心形图标是把颜色烘进 pixmap 的（不是 FluentIcon，库不会跟着主题重染），
+        # 切换深浅/主题色后必须自己重画：否则深色→浅色时未收藏的那颗描边心仍是
+        # 白色（255,255,255,230），在白底上几乎看不见——只有手动收藏一次
+        # （走 _refresh_favorite）才会恢复。themeChangedFinished 覆盖两种改法。
+        qconfig.themeChangedFinished.connect(self._refresh_favorite)
         app = QApplication.instance()
         if app is not None:
             app.installEventFilter(self)

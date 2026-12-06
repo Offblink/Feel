@@ -101,6 +101,29 @@ def main() -> int:
     assert window.findChild(ThemeTransitionOverlay) is None, '过渡层未销毁'
     print('theme gradient transition OK', before, '->', cfg.themeMode.value)
 
+    # 收藏心形把颜色烘进 pixmap（不是 FluentIcon，库不会跟着主题重染）：
+    # 切主题后必须重画，否则深→浅时白色描边留在白底上（用户报「看不见」）。
+    def heart_rgb() -> tuple:
+        img = page.favoriteBtn.grab().toImage()
+        best = None
+        for yy in range(img.height()):
+            for xx in range(img.width()):
+                color = img.pixelColor(xx, yy)
+                if color.alpha() >= 200 and (best is None or color.alpha() > best.alpha()):
+                    best = color
+        return (best.red(), best.green(), best.blue())
+
+    window.store.set_favorite(page.current_path, False)   # 归一：未收藏 = 描边心
+    page._refresh_favorite()
+    window.registry.trigger('toggle_theme')
+    QTest.qWait(600)
+    heart = heart_rgb()
+    if isDarkTheme():
+        assert min(heart) > 200, f'深色主题下收藏描边应是白色，实得 {heart}'
+    else:
+        assert max(heart) < 120, f'浅色主题下收藏描边应是墨色，实得 {heart}'
+    print('favorite heart follows theme OK', heart)
+
     # 设置页主题控件：图标按钮（不是 Off/On 开关），图标随主题翻转
     window.switchTo(window.settingsPage)
     QTest.qWait(300)
